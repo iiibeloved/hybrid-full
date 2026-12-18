@@ -1,7 +1,7 @@
 # 农商云NSY G68-PLUS / 彼度云G18 Pro（RK3568, 8+256）· iStoreOS 杂交固件
 
 > [!WARNING]
-> 旧版 `SPI.img`（含 12.16-r1）存在 SPI 自举布局错误与重扫提前退出问题，请勿用于首刷或救援。当前 SPI v2 仍只生成 Actions 候选、不作为稳定 Release；但其引导层已在同型号 G68-PLUS 真机完成验证（见「SPI 功能验证结果」）。请勿为验证或排障清空 SPI，也不要在 USB 恢复不可用时远程覆盖 eMMC 引导。
+> 旧版 `SPI.img`（含 12.16-r1）存在 SPI 自举布局错误与重扫提前退出问题，请勿用于首刷或救援。当前 `SPI.img`（SPI-FIT-first）已改为冷启 SPL 直接从 SPI FIT 加载 proper，随 Release 同源发布；其引导层已在同型号 G68-PLUS 真机完成验证（见「SPI 功能验证结果」），但冷启自动加载 proper 一项仍需刷入后 TTL 确认。请勿为验证或排障清空 SPI，也不要在 USB 恢复不可用时远程覆盖 eMMC 引导。
 
 [![构建状态](https://github.com/iiibeloved/iStoreOS-G68-Full/actions/workflows/build.yml/badge.svg)](https://github.com/iiibeloved/iStoreOS-G68-Full/actions/workflows/build.yml)
 [![最新 Release](https://img.shields.io/github/v/release/iiibeloved/iStoreOS-G68-Full)](https://github.com/iiibeloved/iStoreOS-G68-Full/releases/latest)
@@ -239,15 +239,15 @@ SPI v2 引导层已在真机逐项验证，结论如下（「机制通过」指�
 | SPI 内 v2 U-Boot proper 可执行 | ✅ 通过 | `go 0xa00000` 后打印 Dec 17 横幅 + 原生 `SPI-BOOT scan` |
 | U-Boot 识别 NVMe | ✅ 通过 | `nvme info` → 119.2 GB（Vendor 0x126f） |
 | NVMe 飞牛 fallback | ✅ 通过 | `source boot.scr` → `Starting kernel` → `trim login:`，systemd/ssh/docker 正常 |
-| 冷启自动从 SPI FIT 加载 proper | ⏳ 未切换 | 当前混合启动：SPL 来自 SPI，FIT 仍从 eMMC1 加载；v2 proper 已验证可用但未设为默认 |
+| 冷启自动从 SPI FIT 加载 proper | ⏳ 待实测 | 代码已改为 `spl-boot-order` 仅 SPI（`/spi@fe300000/flash@0`），build-candidate 断言与 verify-uboot 1b 守卫通过；需刷入后 TTL 确认 `Trying to boot from SPI` 与 Dec17 v2 横幅 |
 | `poweroff` 真断电 | ⏳ 待实测 | 日志有 `poweroff still available`，需实际执行确认非重启/非 halt |
 | `spi_once` / `spi_skip_dhcp` 分支 | ⏳ 待实测 | v2 bootcmd 进阶特性，按需验证 |
 
-> 注：SPI v2 仍为 Actions 候选、非稳定 Release；以上为同型号真机实测记录，刷机前仍请备份并确认恢复路径。
+> 注：以上为同型号真机实测记录；`SPI.img` 随 Release 同源发布，冷启 SPI-FIT-first 的真机 TTL 仍需刷入后确认。刷机前仍请备份并确认恢复路径。
 
 ### 能力边界
 
-`SPI.img` 的 bootstd / 引导顺序 / 有限重扫 / NVMe 兜底 / 双系统能力在构建时由 `verify-uboot.sh --built` 与 `verify-spi-image.sh` 强判（失败即阻断发布）；但 **P3 真机验证未过**，目前仅源码/产物级具备能力，不宣称真机已验证 NVMe/飞牛启动。刷 SPI 与刷固件是两件独立操作。
+`SPI.img` 的 bootstd / 引导顺序 / 有限重扫 / NVMe 兜底 / 双系统能力 / 冷启 SPI-FIT-first 启动源在构建时由 `verify-uboot.sh --built`（含 1b 启动源守卫）与 `verify-spi-image.sh` 强判（失败即阻断发布）；但 **P3 真机验证未过**，目前仅源码/产物级具备能力，不宣称真机已验证冷启 SPI 自举与 NVMe/飞牛启动。刷 SPI 与刷固件是两件独立操作。
 
 > **常见误区**：SPI 里只有引导层，不含系统。刷完 SPI 后若各盘都无固件，停在 U-Boot 命令行属正常现象，把固件刷到 eMMC / NVMe / U 盘即可引导。
 
