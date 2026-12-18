@@ -17,7 +17,7 @@ on:
         options: [ uboot, full ]
         default: full
       publish:
-        description: "是否发布 eMMC Release（SPI 候选只存 Actions）"
+        description: "是否发布 eMMC Release（同时随附同源构建的 SPI.img）"
         type: boolean
         default: false
       commit_guard_result:
@@ -569,8 +569,9 @@ jobs:
             echo "- 镜像 sha256: \`${SHA}\`"
             echo ""
             echo "### SPI 与恢复说明"
-            echo "- 本 Release 随附 \`SPI.img\`（SPI v2 候选），与固件同批构建；其 SHA256 见 sha256sums。"
-            echo "- \`SPI.img\` 已通过产物级校验（RKNS@0x8000 / FIT@0x60000 / SPL 按键链符号 / DTS 节点），但尚未经真机验收。"
+            echo "- 本 Release 随附 \`SPI.img\`（SPI v2），与固件同批构建；其 SHA256 见 sha256sums。"
+            echo "- \`SPI.img\` 已通过产物级校验（RKNS@0x8000 / FIT@0x60000 / SPL 按键链符号 / DTS 节点 / spl-boot-order=仅 SPI），并已改为**冷启 SPL 直接从 SPI FIT 加载 proper**（不再经 eMMC）；但尚未经真机冷启验收：首次冷启请用 TTL 确认出现 \`Trying to boot from SPI\` 且 U-Boot 横幅为 Dec17 v2。"
+            echo "- 按已确认决定**不设 eMMC 回退**，SPI FIT 损坏时长按 Reset 进 MaskROM 经 RKDevTool 重刷。"
             echo "- 首刷请先在备用机上验证或保留独立恢复路径；短按重启/长按 Maskrom/poweroff 以真机实测为准。"
             echo ""
             echo "### 内置独立仓库应用（本次构建实际版本）"
